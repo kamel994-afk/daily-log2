@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>دفتر اليوم — قائمة مهام</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F1E9D8;
+    --paper-dark: #E5D9C0;
+    --ink: #26241F;
+    --ink-soft: #55503f;
+    --mustard: #C98A2C;
+    --sage: #5C7A5A;
+    --line: #c9bda0;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--paper);
+    background-image:
+      repeating-linear-gradient(var(--paper) 0px, var(--paper) 37px, var(--line) 38px);
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    color: var(--ink);
+    display: flex;
+    justify-content: center;
+    padding: 48px 20px;
+  }
+
+  .page {
+    width: 100%;
+    max-width: 640px;
+  }
+
+  header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    border-bottom: 3px solid var(--ink);
+    padding-bottom: 14px;
+    margin-bottom: 6px;
+  }
+
+  h1 {
+    font-family: 'Amiri', serif;
+    font-weight: 700;
+    font-size: 2.1rem;
+    margin: 0;
+    letter-spacing: 0.5px;
+  }
+
+  .date-stamp {
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+    border: 1.5px solid var(--ink-soft);
+    padding: 3px 10px;
+    border-radius: 3px;
+    transform: rotate(-2deg);
+    white-space: nowrap;
+  }
+
+  .tally {
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+    margin-bottom: 28px;
+  }
+
+  form {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 30px;
+  }
+
+  input[type="text"] {
+    flex: 1;
+    padding: 12px 14px;
+    background: var(--paper-dark);
+    border: none;
+    border-bottom: 2px solid var(--ink);
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    font-size: 1rem;
+    color: var(--ink);
+    outline: none;
+    border-radius: 2px 2px 0 0;
+  }
+
+  input[type="text"]::placeholder {
+    color: var(--ink-soft);
+    opacity: 0.7;
+  }
+
+  input[type="text"]:focus {
+    outline: 2px solid var(--mustard);
+    outline-offset: 2px;
+  }
+
+  button[type="submit"] {
+    padding: 0 22px;
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    border-radius: 2px;
+    font-family: 'IBM Plex Sans Arabic', sans-serif;
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  button[type="submit"]:hover { background: var(--mustard); }
+  button[type="submit"]:focus-visible { outline: 2px solid var(--mustard); outline-offset: 3px; }
+
+  ul.entries {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .entry {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 9px 4px;
+    border-bottom: 1px dashed var(--line);
+    background: var(--paper);
+    transition: opacity 0.15s ease, transform 0.15s ease;
+  }
+
+  .entry.dragging {
+    opacity: 0.4;
+  }
+
+  .entry.drag-over {
+    border-top: 2px solid var(--mustard);
+  }
+
+  .drag-handle {
+    cursor: grab;
+    color: var(--ink-soft);
+    opacity: 0.45;
+    font-size: 1rem;
+    line-height: 1.5;
+    padding-top: 1px;
+    min-width: 16px;
+    text-align: center;
+    user-select: none;
+    touch-action: none;
+  }
+
+  .drag-handle:active { cursor: grabbing; }
+
+  .entry-index {
+    font-family: 'Amiri', serif;
+    font-weight: 700;
+    color: var(--ink-soft);
+    font-size: 0.95rem;
+    min-width: 24px;
+  }
+
+  .check {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 22px;
+    height: 22px;
+    min-width: 22px;
+    border: 2px solid var(--ink);
+    border-radius: 3px;
+    margin-top: 1px;
+    cursor: pointer;
+    position: relative;
+    background: transparent;
+  }
+
+  .check:focus-visible { outline: 2px solid var(--mustard); outline-offset: 2px; }
+
+  .check:checked {
+    background: var(--sage);
+    border-color: var(--sage);
+  }
+
+  .check:checked::after {
+    content: "✓";
+    position: absolute;
+    color: var(--paper);
+    font-size: 15px;
+    font-weight: bold;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -55%);
+  }
+
+  .entry-text {
+    flex: 1;
+    font-size: 1.02rem;
+    line-height: 1.5;
+    padding-top: 1px;
+    word-break: break-word;
+  }
+
+  .entry-text.done {
+    text-decoration: line-through;
+    text-decoration-color: var(--sage);
+    text-decoration-thickness: 2px;
+    color: var(--ink-soft);
+  }
+
+  .remove-btn {
+    background: none;
+    border: none;
+    color: var(--ink-soft);
+    font-size: 1.1rem;
+    cursor: pointer;
+    padding: 0 4px;
+    line-height: 1;
+    opacity: 0.5;
+    transition: opacity 0.15s ease;
+  }
+
+  .remove-btn:hover { opacity: 1; color: #a13d2c; }
+  .remove-btn:focus-visible { outline: 2px solid var(--mustard); opacity: 1; }
+
+  .empty-note {
+    text-align: center;
+    color: var(--ink-soft);
+    font-family: 'Amiri', serif;
+    font-style: italic;
+    padding: 40px 10px;
+    font-size: 1.05rem;
+  }
+
+  footer {
+    margin-top: 34px;
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--ink-soft);
+    opacity: 0.7;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <h1>دفتر اليوم</h1>
+      <div class="date-stamp" id="dateStamp"></div>
+    </header>
+    <p class="tally" id="tally">لا توجد مهام بعد</p>
+
+    <form id="entryForm">
+      <input type="text" id="entryInput" placeholder="اكتب مهمة جديدة…" autocomplete="off">
+      <button type="submit">أضف</button>
+    </form>
+
+    <ul class="entries" id="entriesList"></ul>
+    <p class="empty-note" id="emptyNote">الصفحة فارغة — ابدأ بتدوين أول مهمة لهذا اليوم.</p>
+
+    <footer>يُحفظ تلقائيًا في متصفحك · صفحة ويب ثابتة</footer>
+  </div>
+
+<script>
+  const STORAGE_KEY = 'daily-log-entries';
+
+  function loadEntries() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      return saved ? JSON.parse(saved) : [];
+    } catch (err) {
+      console.warn('تعذّر تحميل المهام المحفوظة:', err);
+      return [];
+    }
+  }
+
+  function saveEntries() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    } catch (err) {
+      console.warn('تعذّر حفظ المهام:', err);
+    }
+  }
+
+  let entries = loadEntries();
+
+  const form = document.getElementById('entryForm');
+  const input = document.getElementById('entryInput');
+  const list = document.getElementById('entriesList');
+  const emptyNote = document.getElementById('emptyNote');
+  const tally = document.getElementById('tally');
+
+  const dateStamp = document.getElementById('dateStamp');
+  const today = new Date();
+  const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+  dateStamp.textContent = today.toLocaleDateString('ar-EG', dateOptions);
+
+  function setupDragHandlers(li) {
+    const handle = li.querySelector('.drag-handle');
+    let startY = 0;
+    let dragging = false;
+    let placeholder = null;
+
+    handle.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      dragging = true;
+      startY = e.clientY;
+      li.classList.add('dragging');
+      handle.setPointerCapture(e.pointerId);
+
+      placeholder = document.createElement('li');
+      placeholder.className = 'entry';
+      placeholder.style.height = `${li.offsetHeight}px`;
+      placeholder.style.border = '2px dashed var(--mustard)';
+      placeholder.style.background = 'transparent';
+      li.after(placeholder);
+      li.style.position = 'relative';
+      li.style.zIndex = '10';
+
+      const onMove = (moveEvent) => {
+        if (!dragging) return;
+        const deltaY = moveEvent.clientY - startY;
+        li.style.transform = `translateY(${deltaY}px)`;
+
+        const siblings = [...list.querySelectorAll('.entry:not(.dragging)')];
+        const target = siblings.find(sib => {
+          const rect = sib.getBoundingClientRect();
+          return moveEvent.clientY < rect.top + rect.height / 2;
+        });
+
+        if (target) {
+          list.insertBefore(placeholder, target);
+        } else {
+          list.appendChild(placeholder);
+        }
+      };
+
+      const onUp = (upEvent) => {
+        if (!dragging) return;
+        dragging = false;
+        li.classList.remove('dragging');
+        li.style.transform = '';
+        li.style.position = '';
+        li.style.zIndex = '';
+        handle.releasePointerCapture(upEvent.pointerId);
+
+        const fromIndex = parseInt(li.dataset.index, 10);
+        const placeholderIndex = [...list.children].indexOf(placeholder);
+        placeholder.remove();
+
+        let toIndex = placeholderIndex;
+        if (fromIndex < toIndex) toIndex -= 1;
+
+        if (toIndex !== fromIndex) {
+          const [moved] = entries.splice(fromIndex, 1);
+          entries.splice(toIndex, 0, moved);
+          saveEntries();
+        }
+        render();
+
+        document.removeEventListener('pointermove', onMove);
+        document.removeEventListener('pointerup', onUp);
+      };
+
+      document.addEventListener('pointermove', onMove);
+      document.addEventListener('pointerup', onUp);
+    });
+  }
+
+  function render() {
+    list.innerHTML = '';
+
+    if (entries.length === 0) {
+      emptyNote.style.display = 'block';
+    } else {
+      emptyNote.style.display = 'none';
+    }
+
+    entries.forEach((entry, i) => {
+      const li = document.createElement('li');
+      li.className = 'entry';
+
+      li.innerHTML = `
+        <span class="drag-handle" title="اسحب لإعادة الترتيب">⠿</span>
+        <span class="entry-index">${String(i + 1).padStart(2, '0')}</span>
+        <input type="checkbox" class="check" ${entry.done ? 'checked' : ''} aria-label="وضع علامة إنجاز على: ${entry.text}">
+        <span class="entry-text ${entry.done ? 'done' : ''}">${entry.text}</span>
+        <button type="button" class="remove-btn" aria-label="حذف المهمة: ${entry.text}">✕</button>
+      `;
+
+      li.dataset.index = i;
+      setupDragHandlers(li);
+
+      const checkbox = li.querySelector('.check');
+      checkbox.addEventListener('change', () => {
+        entries[i].done = checkbox.checked;
+        saveEntries();
+        render();
+      });
+
+      const removeBtn = li.querySelector('.remove-btn');
+      removeBtn.addEventListener('click', () => {
+        entries.splice(i, 1);
+        saveEntries();
+        render();
+      });
+
+      list.appendChild(li);
+    });
+
+    const doneCount = entries.filter(e => e.done).length;
+    if (entries.length === 0) {
+      tally.textContent = 'لا توجد مهام بعد';
+    } else {
+      tally.textContent = `أُنجز ${doneCount} من أصل ${entries.length}`;
+    }
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text) return;
+    entries.push({ text, done: false });
+    saveEntries();
+    input.value = '';
+    render();
+    input.focus();
+  });
+
+  render();
+</script>
+</body>
+</html>
